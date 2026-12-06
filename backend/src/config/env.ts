@@ -22,6 +22,7 @@ const envSchema = z
       .min(MIN_SECRET_LENGTH, `OTP_SECRET must be >= ${MIN_SECRET_LENGTH} chars`),
     FRONTEND_URL: z.string().url(),
     SMS_PROVIDER: z.enum(['mock', 'twilio']),
+    DEMO_MODE: z.enum(['true', 'false']).default('false'),
     TWILIO_ACCOUNT_SID: optionalString,
     TWILIO_AUTH_TOKEN: optionalString,
     TWILIO_FROM_NUMBER: optionalString,
@@ -39,11 +40,24 @@ const envSchema = z
         ctx.addIssue({ code: 'custom', path: ['DATABASE_URL'], message: 'required in production' });
       }
       // No silent production fallback to the mock provider. An explicit demo mode is a pending decision.
-      if (env.SMS_PROVIDER === 'mock') {
+      if (env.SMS_PROVIDER === 'mock' && env.DEMO_MODE !== 'true') {
         ctx.addIssue({
           code: 'custom',
           path: ['SMS_PROVIDER'],
           message: 'mock is not allowed in production',
+        });
+      }
+    }
+    if (env.DEMO_MODE === 'true') {
+      const host = env.DATABASE_URL ? new URL(env.DATABASE_URL).hostname : '';
+      if (
+        !/^ep-small-glitter-bgm65v49(?:-pooler)?\.c-9\.eu-central-1\.aws\.neon\.tech$/.test(host) ||
+        env.SMS_PROVIDER !== 'mock'
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['DEMO_MODE'],
+          message: 'demo mode requires the isolated demo database and mock SMS',
         });
       }
     }

@@ -59,7 +59,7 @@ export function LoginPage() {
       if (result.requiresOtp) {
         challenge = { ...result, issuedAt: Date.now() };
         navigate('/verify-otp');
-      } else if (result.user.role === 'VOTER') {
+      } else if (result.user.role === 'VOTER' && import.meta.env.VITE_DEMO_MODE !== 'true') {
         setError(t('verificationBySMSCodeIsRequiredBefore'));
       } else {
         auth.login(result);
@@ -83,6 +83,9 @@ export function LoginPage() {
           <h1>{t('login')}</h1>
         </div>
         {demoMode && <Notice>{t('demoModeUsernameAdminSuperOrVoter')}</Notice>}
+        {import.meta.env.VITE_DEMO_MODE === 'true' && (
+          <Notice>نسخة تجريبية ببيانات وهمية، لا ترسل رسائل تحقق.</Notice>
+        )}
         <form onSubmit={submit}>
           <div className="auth-input-icon">
             <UserRound size={20} aria-hidden="true" />

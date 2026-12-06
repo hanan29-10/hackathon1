@@ -91,4 +91,18 @@ describe('environment validation', () => {
   it('requires Twilio credentials when SMS_PROVIDER=twilio', () => {
     expect(() => loadEnv({ ...base, SMS_PROVIDER: 'twilio' })).toThrow(/TWILIO_ACCOUNT_SID/);
   });
+
+  it('only allows demo mode with the isolated demo database and mock SMS', () => {
+    const demo = {
+      ...base,
+      NODE_ENV: 'production',
+      DEMO_MODE: 'true',
+      DATABASE_URL:
+        'postgresql://u:p@ep-small-glitter-bgm65v49-pooler.c-9.eu-central-1.aws.neon.tech/db',
+    };
+    expect(loadEnv(demo).DEMO_MODE).toBe('true');
+    expect(() => loadEnv({ ...demo, DATABASE_URL: 'postgresql://u:p@localhost:5432/db' })).toThrow(
+      /DEMO_MODE/,
+    );
+  });
 });

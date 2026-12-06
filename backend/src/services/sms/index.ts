@@ -20,7 +20,7 @@ export function getSmsProvider(): SmsProvider {
         fromNumber: env.TWILIO_FROM_NUMBER ?? '',
       });
     } else {
-      provider = new MockSmsProvider(env.NODE_ENV);
+      provider = new MockSmsProvider(env.DEMO_MODE === 'true' ? 'development' : env.NODE_ENV);
     }
   }
   return provider;

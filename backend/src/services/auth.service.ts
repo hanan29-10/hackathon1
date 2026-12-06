@@ -1,4 +1,5 @@
 import { getPrisma } from '../config/prisma.js';
+import { getEnv } from '../config/env.js';
 import { OTP_MAX_ATTEMPTS, OTP_RESEND_WINDOW_SECONDS } from '../config/security.js';
 import {
   invalidCredentials,
@@ -65,7 +66,19 @@ export async function login(username: string, password: string): Promise<LoginVi
 
   assertAccountUsable(user);
 
-  if (user.role === 'VOTER') {
+  // The public demo may authenticate only the deterministic synthetic seed accounts.
+  const demo = getEnv().DEMO_MODE === 'true';
+  if (
+    demo &&
+    (!/^demo\.(superadmin|(company|community|association)\.(admin|voter[1-6]))$/.test(
+      username.toLowerCase(),
+    ) ||
+      !/^00000000-0000-4000-8000-000[0-3]0001\d{4}$/.test(user.id))
+  ) {
+    throw invalidCredentials();
+  }
+
+  if (user.role === 'VOTER' && !demo) {
     const challenge = await issueOtpChallenge(user);
     await recordAudit(prisma, {
       action: 'AUTH_OTP_ISSUED',
